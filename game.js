@@ -77,6 +77,16 @@ const dom = {
 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
+// قفل المؤشر للماوس (لو المتصفح رفضه، نرجع للسحب بالماوس)
+let lockFailed = false;
+function tryPointerLock() {
+  if (isTouch || document.pointerLockElement === dom.canvas) return;
+  try {
+    const p = dom.canvas.requestPointerLock && dom.canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => { lockFailed = true; });
+  } catch (e) { lockFailed = true; }
+}
+
 /* ------------------------------- المشهد ------------------------------- */
 let renderer, scene, camera, hemi, sun;
 let groundTex;
@@ -560,14 +570,7 @@ function setupInput() {
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
   // ماوس
-  let lockFailed = false, lookDrag = false;
-  function tryPointerLock() {
-    if (isTouch || document.pointerLockElement === dom.canvas) return;
-    try {
-      const p = dom.canvas.requestPointerLock && dom.canvas.requestPointerLock();
-      if (p && p.catch) p.catch(() => { lockFailed = true; });
-    } catch (e) { lockFailed = true; }
-  }
+  let lookDrag = false;
   dom.canvas.addEventListener('mousedown', (e) => {
     if (G.phase !== 'play') return;
     tryPointerLock();
