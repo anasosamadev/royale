@@ -560,19 +560,29 @@ function setupInput() {
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
   // ماوس
+  let lockFailed = false, lookDrag = false;
+  function tryPointerLock() {
+    if (isTouch || document.pointerLockElement === dom.canvas) return;
+    try {
+      const p = dom.canvas.requestPointerLock && dom.canvas.requestPointerLock();
+      if (p && p.catch) p.catch(() => { lockFailed = true; });
+    } catch (e) { lockFailed = true; }
+  }
   dom.canvas.addEventListener('mousedown', (e) => {
     if (G.phase !== 'play') return;
-    if (!isTouch && document.pointerLockElement !== dom.canvas) { dom.canvas.requestPointerLock && dom.canvas.requestPointerLock(); }
+    tryPointerLock();
+    lookDrag = true;
     if (e.button === 0) input.firing = true;
     if (e.button === 2) input.aiming = true;
   });
   window.addEventListener('mouseup', (e) => {
+    lookDrag = false;
     if (e.button === 0) input.firing = false;
     if (e.button === 2) input.aiming = false;
   });
   dom.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === dom.canvas) {
+    if (document.pointerLockElement === dom.canvas || (lookDrag && lockFailed)) {
       camYaw -= e.movementX * 0.0022;
       camPitch = clamp(camPitch + e.movementY * 0.0018, CAM_PITCH_MIN, CAM_PITCH_MAX);
     }
@@ -1513,7 +1523,7 @@ function startMatch() {
     dom.loading.classList.add('hidden');
     checkOrientation();
     announce('انزل!', '١٣ لاعب — آخر واحد واقف');
-    if (!isTouch) { try { dom.canvas.requestPointerLock && dom.canvas.requestPointerLock(); } catch (e) {} }
+    tryPointerLock();
   }, 260);
 }
 
@@ -1677,7 +1687,7 @@ function startWorld() {
   });
   dom.playBtn.addEventListener('click', () => {
     dom.select.classList.add('hidden');
-    if (!isTouch) { try { dom.canvas.requestPointerLock && dom.canvas.requestPointerLock(); } catch (e) {} }
+    tryPointerLock();
     startMatch();
   });
   dom.againBtn.addEventListener('click', () => { dom.end.classList.add('hidden'); startMatch(); });
