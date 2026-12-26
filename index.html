@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Cpath d='M32 10l16 8v14c0 11-7 18-16 22-9-4-16-11-16-22V18z' fill='%23e8c87a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Cairo:wght@600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --gold:#e8c87a;
@@ -180,6 +180,20 @@
   html.is-touch #killFeed{max-width:38vw}
   html.is-touch #prompt{bottom:26%}
 
+
+  /* شاشة اختيار الشخصية */
+  #charGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0 4px}
+  .charCard{position:relative;border-radius:12px;overflow:hidden;cursor:pointer;border:2px solid rgba(255,255,255,.1);
+    background:#0d1319;transition:transform .12s,border-color .12s,box-shadow .15s}
+  .charCard img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:top center;opacity:.92}
+  .charCard .nm{position:absolute;inset-inline:0;bottom:0;padding:16px 6px 6px;font-size:11.5px;font-weight:700;color:#fff;
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.88));text-align:center}
+  .charCard.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(232,200,122,.22);transform:translateY(-2px)}
+  .charCard.sel .nm{color:var(--gold)}
+  @media (max-height:460px){
+    #charGrid{gap:5px;margin:8px 0 2px}
+    .charCard .nm{font-size:10px;padding:12px 3px 4px}
+  }
   /* compact HUD on short screens (phones in landscape) */
   @media (max-height:460px){
     .stat{padding:4px 10px;min-width:78px}
@@ -276,6 +290,17 @@
     </div>
     <button class="btn" id="againBtn">مباراة جديدة</button>
     <button class="btn ghost" id="menuBtn">القائمة الرئيسية</button>
+  </div>
+</div>
+
+
+<!-- اختيار الشخصية -->
+<div id="select" class="screen hidden">
+  <div class="card">
+    <div class="brand">اختار شخصيتك</div>
+    <div class="tag">لبس وأسلوب كل واحد مختلف — والبوتس هياخدوا الباقي</div>
+    <div id="charGrid"></div>
+    <button class="btn" id="playBtn">انزل بالشخصية دي</button>
   </div>
 </div>
 
