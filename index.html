@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>معركة الجزيرة — باتل رويال</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Cpath d='M32 10l16 8v14c0 11-7 18-16 22-9-4-16-11-16-22V18z' fill='%23e8c87a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#e8c87a;
+    --gold-dim:rgba(232,200,122,.35);
+    --ink:#0b0f14;
+    --panel:rgba(10,14,20,.66);
+    --panel-solid:#0f151d;
+    --text:#f2efe6;
+    --muted:#9aa6b2;
+    --danger:#e0574c;
+    --ok:#57d08a;
+    --cyan:#5fd0e6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);
+    font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;
+    overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+  #game{position:fixed;inset:0;display:block;width:100%;height:100%}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:9;
+    background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 55%,rgba(0,0,0,.42) 100%)}
+  .hidden{display:none !important}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .panel{background:var(--panel);border:1px solid var(--gold-dim);border-radius:14px;
+    backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:0 8px 26px rgba(0,0,0,.45)}
+
+  #topCenter{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    display:flex;gap:8px;align-items:stretch}
+  .stat{padding:6px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:96px}
+  .stat .k{font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+  .stat .v{font-size:19px;font-weight:800;color:var(--gold);line-height:1.15;font-family:'Cairo',sans-serif}
+  .stat .v small{font-size:12px;color:var(--text);font-weight:500}
+  #zoneStat.warn .v{color:#ff9b6a}
+  #zoneStat.danger .v{color:#ff5d4d;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+  #killFeed{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;display:flex;flex-direction:column;gap:5px;max-width:44vw}
+  .kf{font-size:12.5px;padding:4px 10px;border-radius:8px;background:rgba(8,12,18,.62);
+    border-inline-start:2px solid var(--gold);color:#e6e2d6;animation:slideIn .25s ease-out}
+  .kf b{color:#fff;font-weight:700}
+  .kf .w{color:var(--gold);font-weight:700}
+  .kf.me{border-inline-start-color:var(--ok);background:rgba(20,40,26,.7)}
+  .kf.died{border-inline-start-color:var(--danger);background:rgba(45,16,14,.7)}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+
+  #minimapWrap{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;padding:5px;border-radius:12px}
+  #minimap{display:block;border-radius:8px;background:#1b2a1c}
+
+  #vitals{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;width:min(34vw,250px);padding:9px 12px}
+  .barRow{display:flex;align-items:center;gap:7px;margin:3px 0}
+  .barRow .lbl{font-size:10px;color:var(--muted);width:34px;text-align:center;letter-spacing:.05em}
+  .bar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.09);overflow:hidden;position:relative}
+  .bar > i{display:block;height:100%;width:100%;border-radius:6px;transition:width .16s linear}
+  #hpFill{background:linear-gradient(90deg,#2f8f5b,#57d08a)}
+  #hpFill.low{background:linear-gradient(90deg,#b3352c,#e0574c)}
+  #armorFill{background:linear-gradient(90deg,#3d6f92,#6fb6e6)}
+  #hpTxt{font-size:12px;font-weight:700;color:#fff;width:30px;text-align:center}
+
+  #weaponBox{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));right:12px;padding:8px 14px;min-width:150px;text-align:left;direction:ltr}
+  #weaponBox .wn{font-size:12px;color:var(--muted);letter-spacing:.06em;font-weight:500}
+  #weaponBox .ammo{font-size:26px;font-weight:800;font-family:'Cairo',sans-serif;color:var(--gold);line-height:1.1}
+  #weaponBox .ammo small{font-size:13px;color:var(--muted);font-weight:600}
+  #weaponBox.reloading .ammo{color:#ffb86b}
+
+  #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;opacity:.9}
+  #crosshair i{position:absolute;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.9);border-radius:1px}
+  #crosshair i.t,#crosshair i.b{width:2px;height:8px;left:16px}
+  #crosshair i.l,#crosshair i.r{height:2px;width:8px;top:16px}
+  #hitmarker{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:18px;height:18px;opacity:0}
+  #hitmarker i{position:absolute;background:#ff5d4d;border-radius:1px}
+  #hitmarker i:nth-child(1){width:2px;height:18px;left:8px}
+  #hitmarker i:nth-child(2){height:2px;width:18px;top:8px}
+  #hitmarker.on{animation:hm .22s ease-out}
+  @keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(.6)}100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1.35)}}
+
+  #dmgFlash{position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,rgba(224,87,76,0) 42%,rgba(200,40,30,.62) 100%);transition:opacity .18s}
+  #zoneOverlay{position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,rgba(60,160,200,0) 45%,rgba(30,120,170,.5) 100%);transition:opacity .3s}
+  #scope{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .12s;
+    background:radial-gradient(circle at center,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 46%,rgba(0,0,0,.92) 58%)}
+
+  #prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);font-size:13px;padding:6px 14px;
+    border-radius:10px;background:rgba(10,14,20,.8);border:1px solid var(--gold-dim);color:var(--gold);opacity:0;transition:opacity .15s}
+
+  #announce{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .35s}
+  #announce .big{font-size:22px;font-weight:800;color:var(--gold);font-family:'Cairo',sans-serif;text-shadow:0 2px 16px rgba(0,0,0,.8)}
+  #announce .small{font-size:12.5px;color:#dfe6ee;margin-top:2px}
+
+  /* ---------- touch controls ---------- */
+  #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
+  #stickZone{position:absolute;bottom:0;left:0;width:46%;height:62%;pointer-events:auto}
+  #stickBase{position:absolute;width:112px;height:112px;border-radius:50%;
+    border:1.5px solid rgba(232,200,122,.35);background:rgba(12,17,24,.42);backdrop-filter:blur(4px);
+    left:24px;bottom:calc(24px + env(safe-area-inset-bottom));opacity:.85;transition:opacity .2s}
+  #stickKnob{position:absolute;width:52px;height:52px;border-radius:50%;left:30px;top:30px;
+    background:radial-gradient(circle at 35% 30%,rgba(232,200,122,.95),rgba(150,120,60,.85));
+    box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .04s linear}
+  .tbtn{position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:rgba(12,17,24,.5);border:1.5px solid rgba(232,200,122,.32);color:var(--text);
+    font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;backdrop-filter:blur(6px);
+    box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .08s,background .08s}
+  .tbtn:active,.tbtn.on{transform:scale(.94);background:rgba(232,200,122,.24)}
+  #btnFire{width:86px;height:86px;right:20px;bottom:calc(26px + env(safe-area-inset-bottom));font-size:15px;
+    border-color:rgba(224,87,76,.5);color:#ffd9d4}
+  #btnFire:active{background:rgba(224,87,76,.3)}
+  #btnReload{width:58px;height:58px;right:118px;bottom:calc(96px + env(safe-area-inset-bottom));font-size:11px}
+  #btnHeal{width:58px;height:58px;right:24px;bottom:calc(122px + env(safe-area-inset-bottom));font-size:11px}
+  #btnPick{width:58px;height:58px;right:118px;bottom:calc(24px + env(safe-area-inset-bottom));font-size:11px}
+  #btnAim{width:52px;height:52px;right:24px;bottom:calc(186px + env(safe-area-inset-bottom));font-size:11px}
+  #lookZone{position:absolute;right:0;top:0;width:54%;height:78%;pointer-events:auto}
+  #btnSound{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + 172px);width:34px;height:34px;
+    pointer-events:auto;font-size:15px;border-radius:10px}
+  #btnPause{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + 212px);width:34px;height:34px;
+    pointer-events:auto;font-size:15px;border-radius:10px}
+
+  /* ---------- screens ---------- */
+  .screen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 30%,rgba(24,34,46,.92),rgba(6,9,13,.97));
+    backdrop-filter:blur(6px);padding:18px;overflow:auto}
+  .card{width:min(760px,94vw);padding:26px 26px 22px;border-radius:20px;background:linear-gradient(180deg,rgba(17,23,32,.96),rgba(9,13,18,.98));
+    border:1px solid var(--gold-dim);box-shadow:0 30px 80px rgba(0,0,0,.7);text-align:center}
+  .brand{font-family:'Cairo',sans-serif;font-weight:800;font-size:clamp(26px,5vw,40px);letter-spacing:.01em;
+    background:linear-gradient(180deg,#fff5d8,#e8c87a 55%,#a9832f);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--muted);font-size:13px;margin-top:6px}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:18px 0 6px;text-align:right}
+  .rule{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px 12px}
+  .rule b{display:block;font-size:13px;color:var(--gold);margin-bottom:2px;font-weight:700}
+  .rule span{font-size:12px;color:#c6cfd8;line-height:1.45}
+  .btn{margin-top:18px;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:14px 40px;border-radius:14px;border:1px solid rgba(232,200,122,.6);cursor:pointer;
+    background:linear-gradient(180deg,rgba(232,200,122,.22),rgba(232,200,122,.08));color:#fff5d8;
+    font-family:'Cairo',sans-serif;font-weight:800;font-size:17px;letter-spacing:.02em;
+    box-shadow:0 10px 30px rgba(232,200,122,.12);transition:transform .1s,box-shadow .15s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 14px 34px rgba(232,200,122,.2)}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);color:#dfe6ee;font-size:14px;padding:11px 24px}
+  .keys{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.9}
+  .keys kbd{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);border-radius:5px;
+    padding:1px 6px;font-family:inherit;color:#e9e4d6;font-size:11px}
+  .note{margin-top:12px;font-size:11px;color:#7f8b98}
+  #endCard .rank{font-family:'Cairo',sans-serif;font-size:clamp(30px,7vw,54px);font-weight:800;line-height:1.05;margin-top:4px}
+  #endCard.win .rank{background:linear-gradient(180deg,#fff8e2,#e8c87a 60%,#b08a35);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #endCard.lose .rank{color:#e0574c}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 4px}
+  .st{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:11px 6px}
+  .st .k{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+  .st .v{font-size:20px;font-weight:800;color:var(--gold);font-family:'Cairo',sans-serif}
+  #loading{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+    background:rgba(6,9,13,.96)}
+  .spin{width:38px;height:38px;border-radius:50%;border:2.5px solid rgba(232,200,122,.2);border-top-color:var(--gold);animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #loadTxt{font-size:13px;color:var(--muted)}
+  #rotate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;
+    background:#080c11;color:var(--text);text-align:center;padding:24px}
+  #rotate .ico{font-size:44px;animation:rot 2s ease-in-out infinite}
+  @keyframes rot{0%,40%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  #rotate p{font-size:15px;color:var(--gold);font-weight:700;margin:0}
+  #rotate small{font-size:12px;color:var(--muted)}
+
+  /* تخطيط اللمس: الدم فوق العصا، والذخيرة في النص تحت */
+  html.is-touch #vitals{left:14px;bottom:calc(150px + env(safe-area-inset-bottom));width:min(44vw,230px);padding:6px 10px}
+  html.is-touch #weaponBox{right:auto;left:50%;transform:translateX(-50%);bottom:calc(9px + env(safe-area-inset-bottom));
+    min-width:118px;text-align:center;padding:5px 12px}
+  html.is-touch #weaponBox .ammo{font-size:20px}
+  html.is-touch #minimapWrap{transform:scale(.8);transform-origin:top right}
+  html.is-touch #killFeed{max-width:38vw}
+  html.is-touch #prompt{bottom:26%}
+
+  /* compact HUD on short screens (phones in landscape) */
+  @media (max-height:460px){
+    .stat{padding:4px 10px;min-width:78px}
+    .stat .v{font-size:16px}
+    .stat .k{font-size:9px}
+    #minimapWrap{transform:scale(.82);transform-origin:top right}
+    #vitals{width:min(30vw,200px);padding:6px 9px}
+    #weaponBox{padding:6px 11px;min-width:124px}
+    #weaponBox .ammo{font-size:21px}
+    .card{padding:16px 16px 14px}
+    .rules{margin:10px 0 2px;gap:6px}
+    .rule{padding:7px 9px}
+    .rule b{font-size:11.5px}.rule span{font-size:11px}
+    .btn{margin-top:12px;padding:10px 28px;font-size:15px}
+    .keys{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="vignette"></div>
+<div id="hud" class="hidden">
+  <div id="topCenter">
+    <div class="panel stat"><span class="k">أحياء</span><span class="v" id="aliveTxt">13</span></div>
+    <div class="panel stat" id="zoneStat"><span class="k">الزون</span><span class="v" id="zoneTxt">—</span></div>
+    <div class="panel stat"><span class="k">القتلات</span><span class="v" id="killTxt">0</span></div>
+  </div>
+  <div id="killFeed"></div>
+  <div class="panel" id="minimapWrap"><canvas id="minimap" width="150" height="150"></canvas></div>
+
+  <div class="panel" id="vitals">
+    <div class="barRow"><span class="lbl">دم</span><div class="bar"><i id="hpFill"></i></div><span id="hpTxt">100</span></div>
+    <div class="barRow"><span class="lbl">درع</span><div class="bar"><i id="armorFill" style="width:0%"></i></div><span id="armorTxt" style="font-size:11px;color:#9aa6b2;width:26px">0</span></div>
+  </div>
+
+  <div class="panel" id="weaponBox">
+    <div class="wn" id="weaponName">—</div>
+    <div class="ammo"><span id="magTxt">0</span><small> / <span id="resTxt">0</span></small></div>
+  </div>
+
+  <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
+  <div id="hitmarker"><i></i><i></i></div>
+  <div id="dmgFlash"></div>
+  <div id="zoneOverlay"></div>
+  <div id="scope"></div>
+  <div id="prompt"></div>
+  <div id="announce"><div class="big"></div><div class="small"></div></div>
+</div>
+
+<div id="touch" class="hidden">
+  <div id="lookZone"></div>
+  <div id="stickZone">
+    <div id="stickBase"><div id="stickKnob"></div></div>
+  </div>
+  <div class="tbtn" id="btnFire">ضرب</div>
+  <div class="tbtn" id="btnReload">تعبئة</div>
+  <div class="tbtn" id="btnHeal">دوا</div>
+  <div class="tbtn" id="btnPick">التقاط</div>
+  <div class="tbtn" id="btnAim">تصويب</div>
+  <div class="tbtn" id="btnSound">🔊</div>
+  <div class="tbtn" id="btnPause">II</div>
+</div>
+
+<!-- start -->
+<div id="menu" class="screen">
+  <div class="card">
+    <div class="brand">معركة الجزيرة</div>
+    <div class="tag">باتل رويال سريع — إنت ضد ١٢ خصم، والزون بيقفل عليك</div>
+    <div class="rules">
+      <div class="rule"><b>انزل وجمّع</b><span>سلاح وذخيرة ودوا ودرع مبعثرين على الخريطة</span></div>
+      <div class="rule"><b>الزون بيقفل</b><span>برة الدايرة دمك بينزل — اتحرك لجوه قبل ما تتأخر</span></div>
+      <div class="rule"><b>آخر واحد واقف</b><span>اقتل أو اهرب، المهم تفضل إنت الحي</span></div>
+    </div>
+    <button class="btn" id="startBtn">ابدأ المباراة</button>
+    <div class="keys" id="keysDesktop">
+      <kbd>W A S D</kbd> حركة · <kbd>Shift</kbd> جري · <kbd>Space</kbd> نط · <kbd>R</kbd> تعبئة · <kbd>E</kbd> التقاط · <kbd>Q</kbd> دوا · <kbd>كليك يمين</kbd> تصويب
+    </div>
+    <div class="keys hidden" id="keysTouch">عصا شمال للحركة · اسحب على اليمين للتصويب · زرار «ضرب» للضرب</div>
+    <div class="note">نسخة أولية: المجسمات والشخصيات والأسلحة مؤقتة (مكعبات) لحد ما مجسماتك توصل — كل الأصول في ملف assets.js</div>
+  </div>
+</div>
+
+<!-- end -->
+<div id="end" class="screen hidden">
+  <div class="card" id="endCard">
+    <div class="brand" id="endTitle">خسرت</div>
+    <div class="rank" id="endRank">#8</div>
+    <div class="tag" id="endSub">وقعت في الجزيرة</div>
+    <div class="stats">
+      <div class="st"><div class="k">قتلات</div><div class="v" id="endKills">0</div></div>
+      <div class="st"><div class="k">ضرر</div><div class="v" id="endDmg">0</div></div>
+      <div class="st"><div class="k">وقت</div><div class="v" id="endTime">0:00</div></div>
+    </div>
+    <button class="btn" id="againBtn">مباراة جديدة</button>
+    <button class="btn ghost" id="menuBtn">القائمة الرئيسية</button>
+  </div>
+</div>
+
+<div id="loading" class="hidden">
+  <div class="spin"></div>
+  <div id="loadTxt">بنجهّز الجزيرة…</div>
+</div>
+
+<div id="rotate" class="hidden">
+  <div class="ico">📱</div>
+  <p>لف الموبايل بالعرض</p>
+  <small>اللعبة مصممة على الشاشة الأفقية</small>
+</div>
+
+<script src="./three.min.js"></script>
+<script src="./assets.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
