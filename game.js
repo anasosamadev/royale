@@ -685,10 +685,11 @@ function applyDamage(victim, amount, attacker, headshot) {
     victim.armor = Math.max(0, victim.armor - absorbed * 0.9);
     dmg -= absorbed;
   }
+  const applied = Math.min(dmg, Math.max(0, victim.hp));
   victim.hp -= dmg;
   victim.hitFlash = 0.12;
   if (attacker === G.player) {
-    G.damageDealt += dmg;
+    G.damageDealt += applied;
     flashHitmarker();
     Sound.hit();
   }
