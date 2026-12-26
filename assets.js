@@ -235,27 +235,86 @@ window.ASSETS = (function () {
     makeBuilding(w, h, d, tint) {
       const g = new THREE.Group();
       const col = tint != null ? tint : A.colors.wallA;
-      const body = A.box(w, h, d, col);
-      body.position.y = h / 2; g.add(body);
+      const colDark = new THREE.Color(col).multiplyScalar(0.82).getHex();
 
-      const roof = A.box(w + 0.35, 0.22, d + 0.35, A.colors.roof);
-      roof.position.y = h + 0.05; g.add(roof);
+      const plinth = A.box(w + 0.5, 0.35, d + 0.5, colDark); plinth.position.y = 0.17; g.add(plinth);
+      const body = A.box(w, h, d, col); body.position.y = h / 2 + 0.3; g.add(body);
+      const floors = Math.max(1, Math.floor(h / 2.7));
+      for (let f = 1; f < floors; f++) {
+        const band = A.box(w + 0.12, 0.12, d + 0.12, colDark);
+        band.position.y = 0.3 + f * (h / floors); g.add(band);
+      }
+      const roof = A.box(w + 0.4, 0.22, d + 0.4, A.colors.roof); roof.position.y = h + 0.3; g.add(roof);
+      const pw = 0.16, ph = 0.55;
+      [d / 2 + 0.2, -d / 2 - 0.2].forEach((zz) => {
+        const wall = A.box(w + 0.4, ph, pw, colDark); wall.position.set(0, h + 0.3 + ph / 2, zz); g.add(wall);
+      });
+      [w / 2 + 0.2, -w / 2 - 0.2].forEach((xx) => {
+        const wall = A.box(pw, ph, d + 0.4, colDark); wall.position.set(xx, h + 0.3 + ph / 2, 0); g.add(wall);
+      });
+      if (Math.random() < 0.75) {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 8), A.mat(0x6f7478, { metalness: 0.3 }));
+        tank.position.set(w * 0.22, h + 0.95, -d * 0.18); tank.castShadow = true; g.add(tank);
+      }
 
-      // شبابيك على الواجهتين الطويلة
-      const winMat = A.mat(A.colors.window, { roughness: 0.25, metalness: 0.3 });
-      const rows = Math.max(1, Math.floor(h / 2.4));
-      const cols = Math.max(1, Math.floor(w / 2.6));
-      for (let r = 0; r < rows; r++) {
+      const winMat = A.mat(A.colors.window, { roughness: 0.22, metalness: 0.35 });
+      const cols = Math.max(1, Math.floor(w / 2.5));
+      for (let f = 0; f < floors; f++) {
         for (let c = 0; c < cols; c++) {
           const wx = -w / 2 + (w / cols) * (c + 0.5);
-          const wy = 1.35 + r * 2.2;
-          if (wy > h - 0.7) continue;
-          const wm = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.95), winMat);
-          wm.position.set(wx, wy, d / 2 + 0.011); g.add(wm);
-          const wm2 = wm.clone(); wm2.position.z = -d / 2 - 0.011; wm2.rotation.y = Math.PI; g.add(wm2);
+          const wy = 0.3 + (f + 0.5) * (h / floors) + 0.15;
+          if (wy > h + 0.1) continue;
+          [1, -1].forEach((side) => {
+            const wm = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), winMat);
+            wm.position.set(wx, wy, side * (d / 2 + 0.04));
+            if (side < 0) wm.rotation.y = Math.PI;
+            g.add(wm);
+          });
         }
       }
-      g.userData = { placeholder: true, kind: 'building', w: w, h: h, d: d };
+      const door = A.box(1.15, 2.1, 0.1, 0x4a3a2a); door.position.set(0, 1.35, d / 2 + 0.06); g.add(door);
+      const awning = A.box(1.9, 0.1, 0.9, colDark); awning.position.set(0, 2.55, d / 2 + 0.45); g.add(awning);
+      if (h > 5) {
+        for (let f = 1; f < floors; f++) {
+          const y = 0.3 + f * (h / floors);
+          const bal = A.box(w * 0.55, 0.1, 0.9, colDark);
+          bal.position.set(0, y, d / 2 + 0.45); g.add(bal);
+          const rail = A.box(w * 0.55, 0.5, 0.06, 0x3c4348);
+          rail.position.set(0, y + 0.3, d / 2 + 0.88); g.add(rail);
+        }
+      }
+      g.userData = { placeholder: false, stylized: true, kind: 'building', w: w, h: h, d: d };
+      return g;
+    },
+
+    makePalm(scale) {
+      scale = scale || 1;
+      const g = new THREE.Group();
+      const trunkMat = A.mat(0x8a6f4b, { roughness: 1 });
+      let x = 0;
+      for (let i = 0; i < 5; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.16 - i * 0.012, 0.19 - i * 0.012, 0.62, 6), trunkMat);
+        seg.position.set(x, 0.31 + i * 0.6, 0);
+        seg.rotation.z = -0.06 * i;
+        seg.castShadow = true;
+        x += 0.055 * i;
+        g.add(seg);
+      }
+      const top = new THREE.Group();
+      top.position.set(x, 3.15, 0);
+      for (let i = 0; i < 7; i++) {
+        const pivot = new THREE.Group();
+        pivot.rotation.y = (i / 7) * Math.PI * 2;
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.9, 4), A.mat(i % 2 ? 0x2f4d24 : 0x3a5c2b, { roughness: 1 }));
+        frond.rotation.z = Math.PI / 2 - 0.3;
+        frond.position.set(0.85, 0.12, 0);
+        frond.castShadow = true;
+        pivot.add(frond);
+        top.add(pivot);
+      }
+      g.add(top);
+      g.scale.setScalar(scale);
+      g.userData = { placeholder: false, stylized: true, kind: 'tree' };
       return g;
     },
 
@@ -359,7 +418,7 @@ window.ASSETS = (function () {
     prop(kind, scale, w, h, d, tint) {
       const real = A._real && A._real.props && A._real.props[kind];
       if (real) { const g = real.clone(true); if (scale) g.scale.setScalar(scale); return g; }
-      if (kind === 'tree') return A.makeTree(scale);
+      if (kind === 'tree') return Math.random() < 0.45 ? A.makePalm(scale) : A.makeTree(scale);
       if (kind === 'rock') return A.makeRock(scale);
       if (kind === 'crate') return A.makeCrate(scale);
       if (kind === 'barrel') return A.makeBarrel();
