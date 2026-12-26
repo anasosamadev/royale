@@ -44,6 +44,15 @@ const WEAPONS = {
   pistol:  { name: 'مسدس',          dmg: 24, rpm: 300, mag: 12, spread: 0.024, adsSpread: 0.010, range: 110, auto: false, ammo: 'light',  pellets: 1, reload: 1.6, sound: 'pistol' }
 };
 const AMMO_MAX = { light: 240, medium: 210, shells: 60 };
+const CHARS = [
+  { id: 'boxer', name: 'الملاكم', img: 'c1.jpg', tint: 0x9aa0a8, acc: 'gloves', accColor: 0x15171a },
+  { id: 'bear', name: 'الدب', img: 'c2.jpg', tint: 0xc09a68, acc: 'bear', accColor: 0xa9793f },
+  { id: 'leather', name: 'الطرحة', img: 'c3.jpg', tint: 0xa89478, acc: 'scarf', accColor: 0xcfc7b4 },
+  { id: 'ahlyred', name: 'أهلاوي أحمر', img: 'c4.jpg', tint: 0xd05a52, acc: 'drum', accColor: 0xb63b32 },
+  { id: 'ahlywhite', name: 'أهلاوي أبيض', img: 'c5.jpg', tint: 0xf2efe8, acc: 'headband', accColor: 0xd23a3a }
+];
+let chosenChar = CHARS[0];
+
 const BOT_NAMES = ['أحمد', 'محمود', 'كريم', 'يوسف', 'عمر', 'زياد', 'طارق', 'حسن', 'مصطفى', 'رامي', 'شادي', 'بلال', 'سيف', 'نور', 'خالد'];
 const BOT_TAGS = ['_X', '_99', 'Pro', '_EG', 'Sn1per', '_01', 'King', '_YT', 'GG', '_7'];
 
@@ -63,7 +72,8 @@ const dom = {
   btnSound: $('btnSound'), btnPause: $('btnPause'), startBtn: $('startBtn'), againBtn: $('againBtn'), menuBtn: $('menuBtn'),
   endTitle: $('endTitle'), endRank: $('endRank'), endSub: $('endSub'),
   endKills: $('endKills'), endDmg: $('endDmg'), endTime: $('endTime'),
-  keysDesktop: $('keysDesktop'), keysTouch: $('keysTouch')
+  keysDesktop: $('keysDesktop'), keysTouch: $('keysTouch'),
+  select: $('select'), playBtn: $('playBtn')
 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
@@ -462,12 +472,25 @@ function makeActor(opts) {
     dest: null, strafeDir: 1, reactT: 0, burstT: 0, burstCd: 0,
     lastHitBy: null, hitFlash: 0, medCount: 0, animT: 0, burstCd: 0, burstT: 0, triggerHeld: false
   };
-  a.mesh = ASSETS.character({ color: a.color });
+  a.mesh = ASSETS.character({ color: a.color, accessory: opts.accessory, accessoryColor: opts.accessoryColor });
   a.mesh.position.copy(a.pos);
   scene.add(a.mesh);
   a.gunMesh = ASSETS.weapon(a.weapon || 'pistol');
   a.gunMesh.visible = !!a.weapon;
-  a.mesh.userData.weaponMount.add(a.gunMesh);
+  if (a.mesh.userData.weaponMount) a.mesh.userData.weaponMount.add(a.gunMesh);
+  else a.mesh.add(a.gunMesh);
+
+  const ud = a.mesh.userData;
+  if (ud && ud.animated && ud.clips && ud.clips.length) {
+    a.mixer = new THREE.AnimationMixer(a.mesh);
+    a.actions = {};
+    ud.clips.forEach((clip) => {
+      const act = a.mixer.clipAction(clip);
+      a.actions[clip.name.toLowerCase()] = act;
+    });
+    a.currentAction = null;
+    playAction(a, 'idle');
+  }
   if (a.isPlayer) {
     a.weapon = 'pistol';
     a.mag = WEAPONS.pistol.mag;
@@ -481,7 +504,10 @@ function makeActor(opts) {
 function spawnActors() {
   const half = CFG.mapSize / 2;
   const px = rnd(-half + 18, half - 18), pz = rnd(-half + 18, half - 18);
-  const player = makeActor({ isPlayer: true, name: 'أنت', x: px, z: pz, color: ASSETS.colors.player });
+  const player = makeActor({
+    isPlayer: true, name: 'أنت', x: px, z: pz,
+    color: chosenChar.tint, accessory: chosenChar.acc, accessoryColor: chosenChar.accColor
+  });
   G.player = player;
   G.actors = [player];
 
@@ -492,9 +518,11 @@ function spawnActors() {
     } while ((Math.hypot(x - px, z - pz) < 45 || blocked(x, z, 1.2)) && tries < 60);
     const skill = rnd(0.32, 0.92);
     const wpn = pick(['rifle', 'smg', 'shotgun', 'rifle', 'smg', 'pistol']);
+    const others = CHARS.filter((c) => c !== chosenChar);
+    const ch = others[i % others.length];
     const b = makeActor({
       name: pick(BOT_NAMES) + pick(BOT_TAGS),
-      x: x, z: z, color: pick(ASSETS.colors.enemy),
+      x: x, z: z, color: ch.tint, accessory: ch.acc, accessoryColor: ch.accColor,
       weapon: wpn, skill: skill, armor: Math.random() < 0.45 ? 50 : 0
     });
     b.mag = WEAPONS[wpn].mag;
@@ -1002,7 +1030,7 @@ function updatePlayer(dt) {
 
   p.yaw = camYaw;
   p.mesh.position.set(p.pos.x, p.pos.y, p.pos.z);
-  p.mesh.rotation.y = p.yaw;
+  p.mesh.rotation.y = p.yaw + (p.mesh.userData.yawOffset || 0);
   animateActor(p, dt);
 
   // ضرب
@@ -1020,8 +1048,31 @@ function updatePlayer(dt) {
   } else p.triggerHeld = false;
 }
 
+function playAction(a, name, fade) {
+  if (!a.actions) return;
+  const act = a.actions[name];
+  if (!act || act === a.currentAction) return;
+  const prev = a.currentAction;
+  act.reset();
+  act.enabled = true;
+  act.setEffectiveWeight(1);
+  act.play();
+  if (prev) act.crossFadeFrom(prev, fade == null ? 0.18 : fade, false);
+  a.currentAction = act;
+}
+
 function animateActor(a, dt) {
   const ud = a.mesh.userData;
+  if (ud && ud.animated && a.mixer) {
+    let want = 'idle';
+    if (a.moving) want = a.sprinting ? 'run' : 'walk';
+    if (!a.actions[want]) want = a.actions.run ? 'run' : (a.actions.walk ? 'walk' : 'idle');
+    playAction(a, want);
+    if (want === 'run') a.mixer.timeScale = a.sprinting ? 1.25 : 0.95;
+    else a.mixer.timeScale = 1.0;
+    a.mixer.update(dt);
+    return;
+  }
   if (!ud || !ud.legL) return;
   a.animT = (a.animT || 0) + dt * (a.moving ? (a.sprinting ? 13 : 8.5) : 0);
   const sw = a.moving ? Math.sin(a.animT) * 0.55 : 0;
@@ -1232,7 +1283,7 @@ function updateBot(b, dt) {
     }
   }
   b.mesh.position.set(b.pos.x, b.pos.y, b.pos.z);
-  b.mesh.rotation.y = b.yaw + Math.PI;
+  b.mesh.rotation.y = b.yaw + Math.PI + (b.mesh.userData.yawOffset || 0);
   animateActor(b, dt);
 }
 
@@ -1240,7 +1291,7 @@ function updateBot(b, dt) {
 function updateCamera(dt) {
   const p = G.player;
   const aiming = input.aiming && p.alive;
-  const targetDist = aiming ? 2.35 : 4.9;
+  const targetDist = aiming ? 2.5 : 5.6;
   camDist = lerp(camDist, targetDist, Math.min(1, dt * 9));
 
   const tx = p.pos.x, ty = p.pos.y + 1.5, tz = p.pos.z;
@@ -1427,9 +1478,27 @@ function resetWorldState() {
   drawMinimap();
 }
 
+function buildCharGrid() {
+  const grid = $('charGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  CHARS.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'charCard' + (i === 0 ? ' sel' : '');
+    el.innerHTML = '<img src="' + c.img + '" alt="' + c.name + '"><div class="nm">' + c.name + '</div>';
+    el.addEventListener('click', () => {
+      chosenChar = c;
+      Array.prototype.forEach.call(grid.children, (n) => n.classList.remove('sel'));
+      el.classList.add('sel');
+    });
+    grid.appendChild(el);
+  });
+}
+
 function startMatch() {
   Sound.init(); Sound.resume();
   dom.menu.classList.add('hidden');
+  dom.select.classList.add('hidden');
   dom.end.classList.add('hidden');
   dom.hud.classList.remove('hidden');
   if (isTouch) dom.touch.classList.remove('hidden');
@@ -1485,6 +1554,8 @@ function loop(now) {
   lastT = now;
   G.frame++;
 
+  if (G.phase === 'showcase') { renderer.render(scene, camera); return; }
+
   if (G.phase === 'menu') {
     // كاميرا سينمائية على الجزيرة في القائمة
     const t = now * 0.00008;
@@ -1536,6 +1607,9 @@ function loop(now) {
 function showcase() {
   dom.menu.classList.add('hidden');
   dom.hud.classList.add('hidden');
+  dom.loading.classList.add('hidden');
+  G.phase = 'showcase';
+  scene.fog = null;
   const colors = [
     { color: 0x3f5a3a, accent: 0x2b3226, pants: 0x4a4436, helmet: 0x39442f },
     { color: 0x6b4a2a, accent: 0x3a2f22, pants: 0x3b3a34, helmet: 0x554433 },
@@ -1543,26 +1617,48 @@ function showcase() {
     { color: 0x6b2f34, accent: 0x3a2226, pants: 0x3d2f2c, helmet: 0x4a2a2c }
   ];
   const guns = ['rifle', 'smg', 'shotgun', 'pistol'];
-  const xs = [-3.1, -1.05, 1.05, 3.1];
+  const xs = [-2.5, -0.85, 0.85, 2.5];
+  const wantRun = location.search.indexOf('run') >= 0;
+  const mixers = [];
   for (let i = 0; i < 4; i++) {
     const g = ASSETS.character(colors[i]);
     g.position.set(xs[i], 0, 6);
-    g.rotation.y = Math.PI;
+    g.rotation.y = 0;
     scene.add(g);
     const gun = ASSETS.weapon(guns[i]);
     if (g.userData.weaponMount) g.userData.weaponMount.add(gun); else g.add(gun);
+    if (g.userData.clips && g.userData.clips.length) {
+      const mixer = new THREE.AnimationMixer(g);
+      const clips = g.userData.clips;
+      const clip = wantRun
+        ? (clips.find(c => /run/i.test(c.name)) || clips[0])
+        : (clips.find(c => /idle/i.test(c.name)) || clips[0]);
+      const act = mixer.clipAction(clip);
+      act.play();
+      mixers.push(mixer);
+    }
   }
+  const tick = () => { mixers.forEach(m => m.update(0.016)); };
   const ang = location.search.indexOf('side') >= 0 ? 0.55 : 0;
-  camera.position.set(Math.sin(ang) * 4.4, 1.5, 6 - Math.cos(ang) * 4.4);
-  camera.lookAt(0, 1.05, 6);
-  camera.fov = 42; camera.updateProjectionMatrix();
-  const renderShow = () => { requestAnimationFrame(renderShow); renderer.render(scene, camera); };
+  camera.position.set(Math.sin(ang) * 6.6, 1.35, 6 - Math.cos(ang) * 6.6);
+  camera.lookAt(0, 1.0, 6);
+  camera.fov = 46; camera.updateProjectionMatrix();
+  const renderShow = () => { requestAnimationFrame(renderShow); tick(); renderer.render(scene, camera); };
   renderShow();
 }
 
 /* ------------------------------- إقلاع ------------------------------- */
 function boot() {
   initThree();
+  dom.loading.classList.remove('hidden');
+  dom.loadTxt.textContent = 'بنحمّل المجسمات…';
+  ASSETS.preload(() => {
+    dom.loading.classList.add('hidden');
+    startWorld();
+  });
+}
+
+function startWorld() {
   buildWorld();
   setupInput();
   if (isTouch) document.documentElement.classList.add('is-touch');
@@ -1572,7 +1668,13 @@ function boot() {
     dom.btnSound.classList.remove('hidden');
     dom.btnPause.classList.remove('hidden');
   }
+  buildCharGrid();
   dom.startBtn.addEventListener('click', () => {
+    dom.menu.classList.add('hidden');
+    dom.select.classList.remove('hidden');
+  });
+  dom.playBtn.addEventListener('click', () => {
+    dom.select.classList.add('hidden');
     if (!isTouch) { try { dom.canvas.requestPointerLock && dom.canvas.requestPointerLock(); } catch (e) {} }
     startMatch();
   });
