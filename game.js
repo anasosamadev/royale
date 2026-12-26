@@ -91,20 +91,20 @@ function initThree() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.96;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = !isTouch;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x93b3c8);
-  scene.fog = new THREE.Fog(0xa9bcc6, 75, 235);
+  scene.background = new THREE.Color(0x93b3c8).convertSRGBToLinear();
+  scene.fog = new THREE.Fog(new THREE.Color(0x9db4c0).convertSRGBToLinear(), 65, 205);
 
   camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 900);
   camera.position.set(0, 6, 12);
 
-  hemi = new THREE.HemisphereLight(0xcfe2ff, 0x44502d, 0.5);
+  hemi = new THREE.HemisphereLight(0xcfe2ff, 0x44502d, 0.55);
   scene.add(hemi);
-  sun = new THREE.DirectionalLight(0xffeecd, 1.12);
+  sun = new THREE.DirectionalLight(0xffe9c2, 1.25);
   sun.position.set(60, 90, 40);
   sun.target.position.set(0, 0, 0);
   scene.add(sun.target);
@@ -124,7 +124,7 @@ function initThree() {
   const skyGeo = new THREE.SphereGeometry(520, 24, 16);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { top: { value: new THREE.Color(0x2a5a86) }, bottom: { value: new THREE.Color(0xb9cfd8) } },
+    uniforms: { top: { value: new THREE.Color(0x2a5a86).convertSRGBToLinear() }, bottom: { value: new THREE.Color(0xb9cfd8).convertSRGBToLinear() } },
     vertexShader: 'varying float h; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); h = normalize(wp.xyz).y; gl_Position = projectionMatrix * viewMatrix * wp; }',
     fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){ float t = clamp(h*1.25+0.15,0.0,1.0); gl_FragColor = vec4(mix(bottom, top, t),1.0); }'
   });
@@ -154,7 +154,7 @@ function checkOrientation() {
 function makeGroundTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#4c5c37'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#5b6b41'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 5200; i++) {
     const x = Math.random() * 256, y = Math.random() * 256;
     const t = Math.random();
@@ -166,8 +166,9 @@ function makeGroundTexture() {
     g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 18, 0, TAU); g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(110, 110);
+  tex.repeat.set(70, 70);
   tex.anisotropy = 4;
   return tex;
 }
@@ -197,13 +198,15 @@ function buildWorld() {
   scene.add(ground);
 
   // بحر حوالين الجزيرة (منظر)
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200),
-    new THREE.MeshStandardMaterial({ color: 0x2c5c74, roughness: 0.35, metalness: 0.25 }));
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x2c5c74, roughness: 0.35, metalness: 0.25 });
+  seaMat.color.convertSRGBToLinear();
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200), seaMat);
   sea.rotation.x = -Math.PI / 2; sea.position.y = -0.35; scene.add(sea);
 
   // شريط رملي على الحافة
-  const sand = new THREE.Mesh(new THREE.RingGeometry(0, 1, 4),
-    new THREE.MeshStandardMaterial({ color: 0xcbbf95, roughness: 1 }));
+  const sandMat = new THREE.MeshStandardMaterial({ color: 0xcbbf95, roughness: 1 });
+  sandMat.color.convertSRGBToLinear();
+  const sand = new THREE.Mesh(new THREE.RingGeometry(0, 1, 4), sandMat);
   sand.rotation.x = -Math.PI / 2; sand.position.y = 0.005;
   sand.scale.set(half * 1.02, half * 1.02, 1);
   sand.geometry = new THREE.RingGeometry(half * 0.98, half * 1.35, 48);
@@ -211,6 +214,7 @@ function buildWorld() {
 
   // شوارع
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x54544f, roughness: 1 });
+  roadMat.color.convertSRGBToLinear();
   for (let i = -1; i <= 1; i++) {
     const r1 = new THREE.Mesh(new THREE.PlaneGeometry(CFG.mapSize, 9), roadMat);
     r1.rotation.x = -Math.PI / 2; r1.position.set(0, 0.012, i * 62); scene.add(r1);
