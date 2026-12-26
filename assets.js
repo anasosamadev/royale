@@ -287,6 +287,39 @@ window.ASSETS = (function () {
       return g;
     },
 
+    makeCar(tilt) {
+      const g = new THREE.Group();
+      const bodyCol = [0x5a5f63, 0x4a4f52, 0x6b5a45, 0x3f4a4d][(Math.random() * 4) | 0];
+      const body = A.box(1.9, 0.62, 4.1, bodyCol); body.position.y = 0.75; g.add(body);
+      const cabin = A.box(1.7, 0.55, 1.9, 0x2b3134); cabin.position.set(0, 1.28, -0.15); g.add(cabin);
+      const hood = A.box(1.85, 0.16, 1.1, bodyCol); hood.position.set(0, 1.06, 1.5); g.add(hood);
+      const trunk = A.box(1.85, 0.2, 0.9, bodyCol); trunk.position.set(0, 1.06, -1.6); g.add(trunk);
+      const wheelMat = A.mat(0x1a1c1e, { roughness: 0.95 });
+      const wg = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10);
+      [[0.95, 1.35], [-0.95, 1.35], [0.95, -1.35], [-0.95, -1.35]].forEach((p, i) => {
+        if (tilt && i % 2 === 0) return;
+        const w = new THREE.Mesh(wg, wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(p[0], 0.36, p[1]);
+        w.castShadow = true; g.add(w);
+      });
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), A.mat(0x10171a, { roughness: 0.3, metalness: 0.4 }));
+      glass.position.set(0, 1.3, 0.81); g.add(glass);
+      if (tilt) { g.rotation.z = 0.12; g.position.y = -0.1; }
+      g.rotation.y = Math.random() * Math.PI * 2;
+      g.userData = { placeholder: false, stylized: true, kind: 'car' };
+      return g;
+    },
+
+    makeBarrier() {
+      const g = new THREE.Group();
+      const base = A.box(2.0, 0.5, 0.75, 0xa8a496); base.position.y = 0.25; g.add(base);
+      const top = A.box(2.0, 0.55, 0.42, 0xb3af9f); top.position.y = 0.75; g.add(top);
+      const stripe = A.box(2.02, 0.16, 0.44, 0xd68a3a); stripe.position.y = 0.82; g.add(stripe);
+      g.userData = { placeholder: false, stylized: true, kind: 'barrier' };
+      return g;
+    },
+
     makePalm(scale) {
       scale = scale || 1;
       const g = new THREE.Group();
@@ -421,6 +454,8 @@ window.ASSETS = (function () {
       if (kind === 'tree') return Math.random() < 0.45 ? A.makePalm(scale) : A.makeTree(scale);
       if (kind === 'rock') return A.makeRock(scale);
       if (kind === 'crate') return A.makeCrate(scale);
+      if (kind === 'car') return A.makeCar(Math.random() < 0.4);
+      if (kind === 'barrier') return A.makeBarrier();
       if (kind === 'barrel') return A.makeBarrel();
       if (kind === 'building') return A.makeBuilding(w, h, d, tint);
       return A.makeWall(w, h, d, tint);
