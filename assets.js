@@ -244,7 +244,18 @@ window.ASSETS = (function () {
         const band = A.box(w + 0.12, 0.12, d + 0.12, colDark);
         band.position.y = 0.3 + f * (h / floors); g.add(band);
       }
-      const roof = A.box(w + 0.4, 0.22, d + 0.4, A.colors.roof); roof.position.y = h + 0.3; g.add(roof);
+      if (h < 4.2 && Math.random() < 0.7) {
+        const roofH = 1.2;
+        const roofGeo = new THREE.CylinderGeometry(0.0001, Math.SQRT2, roofH, 4, 1, false);
+        const roofMesh = new THREE.Mesh(roofGeo, A.mat(0x8a4a3a, { roughness: 0.95 }));
+        roofMesh.rotation.y = Math.PI / 4;
+        roofMesh.scale.set((w + 0.9) / 2, 1, (d + 0.9) / 2);
+        roofMesh.position.y = h + 0.3 + roofH / 2;
+        roofMesh.castShadow = true;
+        g.add(roofMesh);
+      } else {
+        const roof = A.box(w + 0.4, 0.22, d + 0.4, A.colors.roof); roof.position.y = h + 0.3; g.add(roof);
+      }
       const pw = 0.16, ph = 0.55;
       [d / 2 + 0.2, -d / 2 - 0.2].forEach((zz) => {
         const wall = A.box(w + 0.4, ph, pw, colDark); wall.position.set(0, h + 0.3 + ph / 2, zz); g.add(wall);
@@ -308,6 +319,22 @@ window.ASSETS = (function () {
       if (tilt) { g.rotation.z = 0.12; g.position.y = -0.1; }
       g.rotation.y = Math.random() * Math.PI * 2;
       g.userData = { placeholder: false, stylized: true, kind: 'car' };
+      return g;
+    },
+
+    makeSandbags() {
+      const g = new THREE.Group();
+      const bagMat = A.mat(0xa89a72, { roughness: 1 });
+      for (let r = 0; r < 3; r++) {
+        for (let i = 0; i < 3; i++) {
+          const bag = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 5), bagMat);
+          bag.scale.set(1.5, 0.62, 0.9);
+          bag.position.set(-0.6 + i * 0.6 + (r % 2) * 0.25, 0.17 + r * 0.3, 0);
+          bag.castShadow = true; bag.receiveShadow = true;
+          g.add(bag);
+        }
+      }
+      g.userData = { placeholder: false, stylized: true, kind: 'sandbags' };
       return g;
     },
 
@@ -456,6 +483,7 @@ window.ASSETS = (function () {
       if (kind === 'crate') return A.makeCrate(scale);
       if (kind === 'car') return A.makeCar(Math.random() < 0.4);
       if (kind === 'barrier') return A.makeBarrier();
+      if (kind === 'sandbags') return A.makeSandbags();
       if (kind === 'barrel') return A.makeBarrel();
       if (kind === 'building') return A.makeBuilding(w, h, d, tint);
       return A.makeWall(w, h, d, tint);
