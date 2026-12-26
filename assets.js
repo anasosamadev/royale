@@ -429,7 +429,7 @@ window.ASSETS = (function () {
         ['LeftHand', 'RightHand'].forEach((h) => {
           const bone = findBone(new RegExp(h, 'i'));
           if (!bone) return;
-          const glove = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 7), mat(0x15171a));
+          const glove = new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 7), mat(0x15171a));
           glove.scale.set(1, 1.15, 1.25);
           glove.castShadow = true;
           glove.position.set(0, 0.06, 0.02);
@@ -438,14 +438,14 @@ window.ASSETS = (function () {
       } else if (kind === 'bear') {
         const head = findBone(/Head/i) || findBone(/Neck/i);
         if (head) {
-          const hood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 9), mat(0xa9793f));
-          hood.scale.set(1.05, 1.0, 1.0); hood.castShadow = true; head.add(hood);
+          const hood = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 9), mat(0xa9793f));
+          hood.scale.set(1.05, 1.05, 1.0); hood.position.set(0, 0.13, 0); hood.castShadow = true; head.add(hood);
           [-1, 1].forEach((sx) => {
             const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 7), mat(0xa9793f));
-            ear.position.set(sx * 0.14, 0.14, 0); ear.castShadow = true; head.add(ear);
+            ear.position.set(sx * 0.12, 0.27, 0); ear.castShadow = true; head.add(ear);
           });
           const snout = new THREE.Mesh(new THREE.SphereGeometry(0.06, 7, 6), mat(0xd8c39a));
-          snout.position.set(0, -0.02, -0.16); head.add(snout);
+          snout.position.set(0, 0.1, -0.16); head.add(snout);
         }
       } else if (kind === 'scarf') {
         const neck = findBone(/Neck/i) || findBone(/Spine2/i);
@@ -470,7 +470,7 @@ window.ASSETS = (function () {
         const head = findBone(/Head/i);
         if (head) {
           const band = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.028, 6, 14), mat(color || 0xd23a3a));
-          band.rotation.x = Math.PI / 2; band.position.y = 0.06; band.castShadow = true; head.add(band);
+          band.rotation.x = Math.PI / 2; band.position.y = 0.14; band.castShadow = true; head.add(band);
         }
       }
     },
@@ -541,7 +541,7 @@ window.ASSETS = (function () {
           }
         });
         const mount = new THREE.Group();
-        mount.position.set(0.26, 1.3, -0.34);
+        mount.position.set(0.3, 1.26, -0.42);
         mount.rotation.set(0, 0, 0);
         clone.add(mount);
         const muzzle = new THREE.Object3D();
