@@ -215,11 +215,19 @@ function buildWorld() {
   // شوارع
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x54544f, roughness: 1 });
   roadMat.color.convertSRGBToLinear();
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.9 });
+  lineMat.color.convertSRGBToLinear();
   for (let i = -1; i <= 1; i++) {
     const r1 = new THREE.Mesh(new THREE.PlaneGeometry(CFG.mapSize, 9), roadMat);
     r1.rotation.x = -Math.PI / 2; r1.position.set(0, 0.012, i * 62); scene.add(r1);
     const r2 = new THREE.Mesh(new THREE.PlaneGeometry(9, CFG.mapSize), roadMat);
     r2.rotation.x = -Math.PI / 2; r2.position.set(i * 62, 0.012, 0); scene.add(r2);
+    for (let k = -CFG.mapSize / 2; k < CFG.mapSize / 2; k += 9) {
+      const d1 = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.32), lineMat);
+      d1.rotation.x = -Math.PI / 2; d1.position.set(k + 2, 0.016, i * 62); scene.add(d1);
+      const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 4), lineMat);
+      d2.rotation.x = -Math.PI / 2; d2.position.set(i * 62, 0.016, k + 2); scene.add(d2);
+    }
   }
 
   // مباني/كومباوندز
@@ -284,6 +292,18 @@ function buildWorld() {
     scene.add(b);
     const rw = b.rotation.y ? 0.75 : 2.0, rd = b.rotation.y ? 2.0 : 0.75;
     addCollider(b, rw, 1.05, rd, x, z);
+  }
+
+  // أكياس رمل كتغطية
+  for (let i = 0; i < 18; i++) {
+    const x = rnd(-half + 10, half - 10), z = rnd(-half + 10, half - 10);
+    if (blocked(x, z, 2.2)) continue;
+    const sb = ASSETS.prop('sandbags');
+    sb.position.set(x, 0, z);
+    sb.rotation.y = Math.random() < 0.5 ? 0 : Math.PI / 2;
+    scene.add(sb);
+    const rw = sb.rotation.y ? 0.9 : 2.1, rd = sb.rotation.y ? 2.1 : 0.9;
+    addCollider(sb, rw, 0.9, rd, x, z);
   }
 
   // أشجار وصخور
@@ -1459,6 +1479,8 @@ function backToMenu() {
 let lastT = 0, miniTimer = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+
+  if (location.search.indexOf('showcase') >= 0) showcase();
   const dt = Math.min(0.045, Math.max(0.0005, (now - lastT) / 1000 || 0.016));
   lastT = now;
   G.frame++;
@@ -1508,6 +1530,34 @@ function loop(now) {
     if (l.mesh.userData.ring) l.mesh.userData.ring.material.opacity = 0.25 + Math.sin(now * 0.003 + i) * 0.12;
   }
   renderer.render(scene, camera);
+}
+
+
+function showcase() {
+  dom.menu.classList.add('hidden');
+  dom.hud.classList.add('hidden');
+  const colors = [
+    { color: 0x3f5a3a, accent: 0x2b3226, pants: 0x4a4436, helmet: 0x39442f },
+    { color: 0x6b4a2a, accent: 0x3a2f22, pants: 0x3b3a34, helmet: 0x554433 },
+    { color: 0x2f4f6b, accent: 0x22303c, pants: 0x2c3440, helmet: 0x2b3a46 },
+    { color: 0x6b2f34, accent: 0x3a2226, pants: 0x3d2f2c, helmet: 0x4a2a2c }
+  ];
+  const guns = ['rifle', 'smg', 'shotgun', 'pistol'];
+  const xs = [-3.1, -1.05, 1.05, 3.1];
+  for (let i = 0; i < 4; i++) {
+    const g = ASSETS.character(colors[i]);
+    g.position.set(xs[i], 0, 6);
+    g.rotation.y = Math.PI;
+    scene.add(g);
+    const gun = ASSETS.weapon(guns[i]);
+    if (g.userData.weaponMount) g.userData.weaponMount.add(gun); else g.add(gun);
+  }
+  const ang = location.search.indexOf('side') >= 0 ? 0.55 : 0;
+  camera.position.set(Math.sin(ang) * 4.4, 1.5, 6 - Math.cos(ang) * 4.4);
+  camera.lookAt(0, 1.05, 6);
+  camera.fov = 42; camera.updateProjectionMatrix();
+  const renderShow = () => { requestAnimationFrame(renderShow); renderer.render(scene, camera); };
+  renderShow();
 }
 
 /* ------------------------------- إقلاع ------------------------------- */
