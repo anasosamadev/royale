@@ -29,9 +29,9 @@ window.ASSETS = (function () {
       weapon: 0x2b2f36,
       weaponAccent: 0x4a5158,
       wood: 0x6b5133,
-      leaves: 0x2f5130,
-      leaves2: 0x3a6039,
-      rock: 0x7d7f80,
+      leaves: 0x294423,
+      leaves2: 0x33512b,
+      rock: 0x8a8b8a,
       crate: 0x8a6a3c,
       wallA: 0xb9ac96,
       wallB: 0x9d8f7c,
@@ -48,7 +48,9 @@ window.ASSETS = (function () {
     // أدوات
     // =====================================================================
     mat(color, opts) {
-      return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.86, metalness: 0.05 }, opts || {}));
+      const m = new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.86, metalness: 0.05 }, opts || {}));
+      if (m.color) m.color.convertSRGBToLinear();
+      return m;
     },
     box(w, h, d, color, opts) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), A.mat(color, opts));
