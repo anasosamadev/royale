@@ -59,94 +59,127 @@ window.ASSETS = (function () {
     },
 
     // =====================================================================
-    // الشخصية (مؤقتة — مكعبات)
+    // الشخصية — low-poly جندي (رأس/خوذة/درع/إيد/رجل/بوت)
+    // opts: { color, accent, pants, skin, helmet }
     // =====================================================================
     makeCharacter(opts) {
       opts = opts || {};
-      const bodyColor = opts.color != null ? opts.color : A.colors.player;
+      const shirt = opts.color != null ? opts.color : A.colors.player;
+      const accent = opts.accent != null ? opts.accent : 0x2a2f36;
+      const pants = opts.pants != null ? opts.pants : 0x33383f;
+      const skin = opts.skin != null ? opts.skin : A.colors.skin;
       const g = new THREE.Group();
+      const hips = new THREE.Group(); hips.position.y = 0.92; g.add(hips);
 
-      const hips = new THREE.Group(); hips.position.y = 0.86; g.add(hips);
+      // صدر + بطن (شكل مدبب بسيط)
+      const chest = A.box(0.44, 0.34, 0.25, shirt); chest.position.y = 0.42; hips.add(chest);
+      const waist = A.box(0.38, 0.2, 0.22, shirt); waist.position.y = 0.17; hips.add(waist);
 
-      const torso = A.box(0.5, 0.6, 0.28, bodyColor);
-      torso.position.y = 0.32; hips.add(torso);
+      // درع واقي
+      const vest = A.box(0.48, 0.4, 0.3, accent, { roughness: 0.95 }); vest.position.y = 0.38; hips.add(vest);
+      const pouchL = A.box(0.12, 0.14, 0.08, 0x1b1f24); pouchL.position.set(-0.12, 0.28, -0.16); hips.add(pouchL);
+      const pouchR = pouchL.clone(); pouchR.position.x = 0.12; hips.add(pouchR);
+      const collar = A.box(0.34, 0.08, 0.28, accent); collar.position.y = 0.6; hips.add(collar);
 
-      const vest = A.box(0.54, 0.4, 0.32, 0x22262c, { roughness: 0.95 });
-      vest.position.y = 0.34; hips.add(vest);
+      // رقبة + رأس + خوذة
+      const neck = A.box(0.14, 0.08, 0.14, skin); neck.position.y = 0.66; hips.add(neck);
+      const head = A.box(0.23, 0.25, 0.23, skin); head.position.y = 0.81; hips.add(head);
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        A.mat(opts.helmet != null ? opts.helmet : 0x3d4a3a, { roughness: 0.85 }));
+      helmet.position.y = 0.86; helmet.scale.set(1, 0.92, 1.05); helmet.castShadow = true; hips.add(helmet);
+      const brim = A.box(0.25, 0.03, 0.08, 0x2f3a2c); brim.position.set(0, 0.845, -0.13); hips.add(brim);
+      const visor = A.box(0.2, 0.07, 0.04, 0x15181c, { roughness: 0.4 }); visor.position.set(0, 0.8, -0.12); hips.add(visor);
 
-      const head = A.box(0.25, 0.27, 0.25, A.colors.skin);
-      head.position.y = 0.78; hips.add(head);
-      const helmet = A.box(0.28, 0.12, 0.28, bodyColor, { roughness: 0.7 });
-      helmet.position.y = 0.92; hips.add(helmet);
+      // كتفين
+      const padL = A.box(0.12, 0.1, 0.22, accent); padL.position.set(-0.29, 0.55, 0); hips.add(padL);
+      const padR = padL.clone(); padR.position.x = 0.29; hips.add(padR);
 
-      const armGeo = new THREE.BoxGeometry(0.14, 0.5, 0.15);
-      const armMat = A.mat(bodyColor);
-      const armL = new THREE.Mesh(armGeo, armMat); armL.castShadow = true;
-      armL.position.set(-0.33, 0.34, 0); armL.rotation.z = 0.18; hips.add(armL);
-      const armR = new THREE.Mesh(armGeo, armMat); armR.castShadow = true;
-      armR.position.set(0.33, 0.34, 0); armR.rotation.z = -0.18; hips.add(armR);
+      // إيدين: كتف → ساعد → إيد
+      const mkArm = (side) => {
+        const arm = new THREE.Group();
+        arm.position.set(side * 0.27, 0.5, 0);
+        const upper = A.box(0.13, 0.3, 0.14, shirt); upper.position.y = -0.15; arm.add(upper);
+        const fore = A.box(0.115, 0.26, 0.12, shirt); fore.position.y = -0.42; arm.add(fore);
+        const glove = A.box(0.12, 0.11, 0.13, 0x1b1f24); glove.position.y = -0.58; arm.add(glove);
+        arm.rotation.z = side * 0.08;
+        hips.add(arm);
+        return arm;
+      };
+      const armL = mkArm(-1), armR = mkArm(1);
 
-      const legGeo = new THREE.BoxGeometry(0.17, 0.84, 0.19);
-      const legMat = A.mat(0x2f333a);
-      const legL = new THREE.Mesh(legGeo, legMat); legL.castShadow = true;
-      legL.position.set(-0.13, -0.43, 0); hips.add(legL);
-      const legR = new THREE.Mesh(legGeo, legMat); legR.castShadow = true;
-      legR.position.set(0.13, -0.43, 0); hips.add(legR);
+      // رجلين: فخذ → سمانة → بوت
+      const mkLeg = (side) => {
+        const leg = new THREE.Group();
+        leg.position.set(side * 0.13, 0.02, 0);
+        const thigh = A.box(0.16, 0.4, 0.18, pants); thigh.position.y = -0.2; leg.add(thigh);
+        const shin = A.box(0.14, 0.4, 0.16, pants); shin.position.y = -0.6; leg.add(shin);
+        const boot = A.box(0.16, 0.12, 0.24, 0x1d2025); boot.position.set(0, -0.86, -0.03); leg.add(boot);
+        hips.add(leg);
+        return leg;
+      };
+      const legL = mkLeg(-1), legR = mkLeg(1);
 
-      const pack = A.box(0.34, 0.34, 0.18, 0x3b4038);
-      pack.position.set(0, 0.36, 0.22); hips.add(pack);
+      // شنطة ظهر
+      const pack = A.box(0.32, 0.32, 0.16, 0x39422f); pack.position.set(0, 0.4, 0.19); hips.add(pack);
+      const packTop = A.box(0.3, 0.1, 0.14, 0x2f3627); packTop.position.set(0, 0.58, 0.19); hips.add(packTop);
 
-      // مكان السلاح في الإيد اليمين
+      // مكان السلاح + نقطة الطلق
       const weaponMount = new THREE.Group();
-      weaponMount.position.set(0.3, 0.32, -0.18);
+      weaponMount.position.set(0.2, 0.42, -0.14);
       hips.add(weaponMount);
-
-      // نقطة خروج الطلق
       const muzzle = new THREE.Object3D();
-      muzzle.position.set(0, 0.02, -0.75);
+      muzzle.position.set(0, 0.03, -0.85);
       weaponMount.add(muzzle);
 
       g.userData = {
-        placeholder: true,
-        hips: hips, torso: torso, head: head,
+        placeholder: false, stylized: true,
+        hips: hips, torso: chest, head: head,
         armL: armL, armR: armR, legL: legL, legR: legR,
-        weaponMount: weaponMount, muzzle: muzzle,
-        height: 1.8
+        weaponMount: weaponMount, muzzle: muzzle, height: 1.8
       };
       return g;
     },
 
     // =====================================================================
-    // الأسلحة (مؤقتة — مكعبات)
+    // الأسلحة — أشكال low-poly مميزة
     // =====================================================================
     makeWeapon(kind) {
-      const c = A.colors.weapon, a = A.colors.weaponAccent;
+      const metal = 0x2a2e34, dark = 0x1b1e22, wood = A.colors.wood, accent = 0x4a5158;
       const g = new THREE.Group();
       const part = (w, h, d, col, x, y, z) => {
-        const m = A.box(w, h, d, col == null ? c : col);
+        const m = A.box(w, h, d, col == null ? metal : col);
         m.position.set(x || 0, y || 0, z || 0);
         g.add(m); return m;
       };
       if (kind === 'rifle') {
-        part(0.09, 0.11, 0.85, c, 0, 0, -0.25);
-        part(0.06, 0.06, 0.42, a, 0, 0.015, -0.82);
-        part(0.11, 0.2, 0.1, 0x1e2227, 0, -0.14, -0.2);
-        part(0.08, 0.12, 0.26, 0x3a3f46, 0, -0.02, 0.24);
-        part(0.05, 0.14, 0.06, a, 0, 0.1, -0.12);
+        part(0.07, 0.09, 0.52, metal, 0, 0, -0.18);        // جسم
+        part(0.045, 0.045, 0.42, accent, 0, 0.02, -0.62);  // ماسورة
+        part(0.06, 0.06, 0.26, dark, 0, -0.005, -0.44);    // handguard
+        part(0.055, 0.16, 0.1, dark, 0, -0.11, -0.16);     // مخزن
+        part(0.05, 0.1, 0.06, dark, 0, -0.09, 0.04);       // مسكة
+        part(0.06, 0.09, 0.28, dark, 0, -0.01, 0.2);       // أخمص
+        part(0.04, 0.05, 0.16, accent, 0, 0.075, -0.1);    // ريل
+        part(0.03, 0.06, 0.09, 0x111417, 0, 0.115, -0.14);// منظار صغير
       } else if (kind === 'smg') {
-        part(0.085, 0.1, 0.6, c, 0, 0, -0.15);
-        part(0.05, 0.05, 0.24, a, 0, 0.01, -0.52);
-        part(0.09, 0.24, 0.09, 0x1e2227, 0, -0.16, -0.1);
-        part(0.07, 0.1, 0.2, 0x3a3f46, 0, -0.01, 0.2);
+        part(0.06, 0.08, 0.34, metal, 0, 0, -0.1);
+        part(0.035, 0.035, 0.2, accent, 0, 0.015, -0.35);
+        part(0.05, 0.2, 0.07, dark, 0, -0.13, -0.08);
+        part(0.045, 0.09, 0.05, dark, 0, -0.08, 0.06);
+        part(0.05, 0.06, 0.16, dark, 0, 0.01, 0.16);
+        part(0.03, 0.05, 0.1, accent, 0, 0.06, -0.05);
       } else if (kind === 'shotgun') {
-        part(0.1, 0.12, 0.95, c, 0, 0, -0.3);
-        part(0.07, 0.07, 0.9, a, 0, 0.09, -0.32);
-        part(0.09, 0.13, 0.3, A.colors.wood, 0, -0.03, 0.3);
+        part(0.065, 0.08, 0.62, metal, 0, 0, -0.24);
+        part(0.045, 0.045, 0.6, accent, 0, 0.045, -0.26);  // ماسورة
+        part(0.05, 0.05, 0.42, 0x3a3f45, 0, -0.045, -0.24);// أنبوبة
+        part(0.075, 0.07, 0.16, wood, 0, -0.03, -0.3);     // قبضة المضخة
+        part(0.06, 0.1, 0.3, wood, 0, -0.02, 0.24);        // أخمص خشب
       } else { // pistol
-        part(0.07, 0.1, 0.34, c, 0, 0, -0.08);
-        part(0.06, 0.18, 0.09, 0x1e2227, 0, -0.13, 0.04);
+        part(0.055, 0.075, 0.26, metal, 0, 0.02, -0.1);
+        part(0.045, 0.05, 0.14, accent, 0, 0.015, -0.26);
+        part(0.05, 0.16, 0.08, dark, 0, -0.1, 0.02);
+        part(0.03, 0.03, 0.06, 0x111417, 0, 0.07, -0.06);
       }
-      g.userData = { placeholder: true, kind: kind };
+      g.userData = { placeholder: false, stylized: true, kind: kind };
       return g;
     },
 
