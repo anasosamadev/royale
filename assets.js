@@ -12,7 +12,7 @@ window.ASSETS = (function () {
   const A = {
     // ==== نقطة التبديل الوحيدة: مسارات المجسمات الحقيقية (GLB) ====
     models: {
-      character: null,        // مثال: 'models/character.glb'
+      character: 'Soldier.glb',  // جندي Mixamo (Idle/Walk/Run)
       weapon: {
         rifle: null, smg: null, shotgun: null, pistol: null
       },
@@ -24,7 +24,7 @@ window.ASSETS = (function () {
     // ==== الألوان (تتبدل من هنا) ====
     colors: {
       skin: 0xc99a6b,
-      enemy: [0x8a3a2f, 0x2f4f7a, 0x4a5d33, 0x6b4a2a, 0x3d3d46, 0x5a2f4a],
+      enemy: [0xffffff, 0x9fb08f, 0xb8a98f, 0x93a3b8, 0xb89a8a, 0x8f9a8f],
       player: 0x2f6f5a,
       weapon: 0x2b2f36,
       weaponAccent: 0x4a5158,
@@ -324,12 +324,12 @@ window.ASSETS = (function () {
 
     makeSandbags() {
       const g = new THREE.Group();
-      const bagMat = A.mat(0xa89a72, { roughness: 1 });
+      const bagMat = A.mat(0x8d8459, { roughness: 1 });
       for (let r = 0; r < 3; r++) {
         for (let i = 0; i < 3; i++) {
-          const bag = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 5), bagMat);
-          bag.scale.set(1.5, 0.62, 0.9);
-          bag.position.set(-0.6 + i * 0.6 + (r % 2) * 0.25, 0.17 + r * 0.3, 0);
+          const bag = new THREE.Mesh(new THREE.SphereGeometry(0.2, 7, 5), bagMat);
+          bag.scale.set(1.4, 0.6, 0.85);
+          bag.position.set(-0.45 + i * 0.45 + (r % 2) * 0.2, 0.13 + r * 0.22, 0);
           bag.castShadow = true; bag.receiveShadow = true;
           g.add(bag);
         }
@@ -421,49 +421,139 @@ window.ASSETS = (function () {
       return g;
     },
 
+    // إكسسوارات فوق موديل الجندي: قفاز ملاكم، كابيوشن دب، طرحة، طبلة، بندانة
+    addAccessory(root, kind, color) {
+      const findBone = (re) => { let b = null; root.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
+      const mat = (c) => A.mat(c, { roughness: 0.85 });
+      if (kind === 'gloves') {
+        ['LeftHand', 'RightHand'].forEach((h) => {
+          const bone = findBone(new RegExp(h, 'i'));
+          if (!bone) return;
+          const glove = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 7), mat(0x15171a));
+          glove.scale.set(1, 1.15, 1.25);
+          glove.castShadow = true;
+          glove.position.set(0, 0.06, 0.02);
+          bone.add(glove);
+        });
+      } else if (kind === 'bear') {
+        const head = findBone(/Head/i) || findBone(/Neck/i);
+        if (head) {
+          const hood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 9), mat(0xa9793f));
+          hood.scale.set(1.05, 1.0, 1.0); hood.castShadow = true; head.add(hood);
+          [-1, 1].forEach((sx) => {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 7), mat(0xa9793f));
+            ear.position.set(sx * 0.14, 0.14, 0); ear.castShadow = true; head.add(ear);
+          });
+          const snout = new THREE.Mesh(new THREE.SphereGeometry(0.06, 7, 6), mat(0xd8c39a));
+          snout.position.set(0, -0.02, -0.16); head.add(snout);
+        }
+      } else if (kind === 'scarf') {
+        const neck = findBone(/Neck/i) || findBone(/Spine2/i);
+        if (neck) {
+          const sc = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.055, 7, 12), mat(color || 0xcfc7b4));
+          sc.rotation.x = Math.PI / 2; sc.castShadow = true; neck.add(sc);
+          const tail = A.box(0.11, 0.34, 0.03, color || 0xcfc7b4);
+          tail.position.set(0.06, -0.16, -0.1); neck.add(tail);
+        }
+      } else if (kind === 'drum') {
+        const spine = findBone(/Spine2/i) || findBone(/Spine1/i);
+        if (spine) {
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.16, 12), mat(0xb63b32));
+          drum.rotation.x = Math.PI / 2;
+          drum.position.set(0, 0.1, 0.22);
+          drum.castShadow = true;
+          spine.add(drum);
+          const skin = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 12), mat(0xe6dcc4));
+          skin.rotation.x = Math.PI / 2; skin.position.set(0, 0.1, 0.305); spine.add(skin);
+        }
+      } else if (kind === 'headband') {
+        const head = findBone(/Head/i);
+        if (head) {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.028, 6, 14), mat(color || 0xd23a3a));
+          band.rotation.x = Math.PI / 2; band.position.y = 0.06; band.castShadow = true; head.add(band);
+        }
+      }
+    },
+
     // =====================================================================
     // تحميل مجسمات GLB (تشتغل تلقائيًا لو اتحط مسار في A.models)
     // =====================================================================
     _gltf: null,
-    _loadGltfLoader(cb) {
-      if (A._gltf) return cb(A._gltf);
-      if (window.THREE && THREE.GLTFLoader) { A._gltf = THREE.GLTFLoader; return cb(A._gltf); }
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
-      s.onload = () => { A._gltf = window.THREE.GLTFLoader; cb(A._gltf); };
-      s.onerror = () => cb(null);
-      document.head.appendChild(s);
-    },
-    _loadOne(url, cb) {
-      if (!url) return cb(null);
-      A._loadGltfLoader((Loader) => {
-        if (!Loader) return cb(null);
-        new Loader().load(url, (gltf) => cb(gltf.scene), undefined, (e) => { console.warn('GLB failed', url, e); cb(null); });
+    _scriptsLoaded: false,
+    _loadScripts(urls, cb) {
+      let left = urls.length;
+      if (!left) return cb();
+      urls.forEach((u) => {
+        const sc = document.createElement('script');
+        sc.src = u;
+        sc.onload = () => { if (--left === 0) cb(); };
+        sc.onerror = () => { if (--left === 0) cb(); };
+        document.head.appendChild(sc);
       });
     },
     preload(cb) {
-      const jobs = [];
-      const set = (url, apply) => jobs.push((done) => A._loadOne(url, (obj) => { if (obj) apply(obj); done(); }));
-      set(A.models.character, (obj) => { A._real = A._real || {}; A._real.character = obj; });
-      Object.keys(A.models.weapon || {}).forEach((k) => {
-        set(A.models.weapon[k], (obj) => { A._real = A._real || {}; (A._real.weapons = A._real.weapons || {})[k] = obj; });
+      const urls = [];
+      const anyWeapon = Object.keys(A.models.weapon || {}).some((k) => !!A.models.weapon[k]);
+      const anyProp = Object.keys(A.models.props || {}).some((k) => !!A.models.props[k]);
+      if (A.models.character || anyWeapon || anyProp) {
+        urls.push('GLTFLoader.js');
+        urls.push('SkeletonUtils.js');
+      }
+      if (!urls.length) { A._real = A._real || {}; return cb(); }
+      A._loadScripts(urls, () => {
+        const Loader = window.THREE && THREE.GLTFLoader;
+        A._real = A._real || {};
+        if (!Loader) { console.warn('GLTFLoader not available'); return cb(); }
+        const loader = new Loader();
+        const jobs = [];
+        if (A.models.character) {
+          jobs.push((done) => loader.load(A.models.character, (gltf) => {
+            A._real.character = gltf.scene;
+            A._real.clips = gltf.animations || [];
+            A._real.character.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+            done();
+          }, undefined, (e) => { console.warn('GLB failed', A.models.character, e); done(); }));
+        }
+        Object.keys(A.models.weapon || {}).forEach((k) => {
+          if (!A.models.weapon[k]) return;
+          jobs.push((done) => loader.load(A.models.weapon[k], (g) => { (A._real.weapons = A._real.weapons || {})[k] = g.scene; done(); }, undefined, () => done()));
+        });
+        if (!jobs.length) return cb();
+        let left = jobs.length;
+        jobs.forEach((j) => j(() => { if (--left === 0) cb(); }));
       });
-      Object.keys(A.models.props || {}).forEach((k) => {
-        set(A.models.props[k], (obj) => { A._real = A._real || {}; (A._real.props = A._real.props || {})[k] = obj; });
-      });
-      if (!jobs.length) return cb();
-      let left = jobs.length;
-      jobs.forEach((j) => j(() => { if (--left === 0) cb(); }));
     },
 
     // واجهات اللعبة بتستخدم دي — بترجّع المجسم الحقيقي لو موجود، وإلا المكعب المؤقت
     character(opts) {
+      opts = opts || {};
       if (A._real && A._real.character) {
-        const g = A._real.character.clone(true);
-        const s = (opts && opts.color) ? new THREE.Color(opts.color) : null;
-        if (s) g.traverse((o) => { if (o.isMesh && o.material && o.material.color && !o.userData.keepColor) { o.material = o.material.clone(); o.material.color.copy(s); } });
-        g.userData = Object.assign({ placeholder: false }, g.userData);
-        return g;
+        const Src = A._real.character;
+        const clone = (window.THREE && THREE.SkeletonUtils && THREE.SkeletonUtils.clone)
+          ? THREE.SkeletonUtils.clone(Src) : Src.clone(true);
+        const tint = opts.color != null ? new THREE.Color(opts.color) : null;
+        clone.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+          if (tint && o.material && o.material.name && o.material.name.indexOf('Visor') === -1) {
+            o.material = o.material.clone();
+            o.material.color = o.material.color.clone().multiply(tint);
+          }
+        });
+        const mount = new THREE.Group();
+        mount.position.set(0.26, 1.3, -0.34);
+        mount.rotation.set(0, 0, 0);
+        clone.add(mount);
+        const muzzle = new THREE.Object3D();
+        muzzle.position.set(0, 0.02, -0.85);
+        mount.add(muzzle);
+        if (opts.accessory) A.addAccessory(clone, opts.accessory, opts.accessoryColor);
+        clone.userData = {
+          placeholder: false, animated: true, real: true,
+          clips: A._real.clips || [],
+          weaponMount: mount, muzzle: muzzle, yawOffset: 0, height: 1.8
+        };
+        return clone;
       }
       return A.makeCharacter(opts);
     },
