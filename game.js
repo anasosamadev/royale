@@ -514,7 +514,10 @@ function makeActor(opts) {
 
 function spawnActors() {
   const half = CFG.mapSize / 2;
-  const px = rnd(-half + 18, half - 18), pz = rnd(-half + 18, half - 18);
+  let px, pz, ptries = 0;
+  do {
+    px = rnd(-half + 18, half - 18); pz = rnd(-half + 18, half - 18); ptries++;
+  } while (blocked(px, pz, 2.4) && ptries < 90);
   const player = makeActor({
     isPlayer: true, name: 'أنت', x: px, z: pz,
     color: chosenChar.tint, accessory: chosenChar.acc, accessoryColor: chosenChar.accColor
