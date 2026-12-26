@@ -45,10 +45,10 @@ const WEAPONS = {
 };
 const AMMO_MAX = { light: 240, medium: 210, shells: 60 };
 const CHARS = [
-  { id: 'boxer', name: 'الملاكم', img: 'c1.jpg', tint: 0x9aa0a8, acc: 'gloves', accColor: 0x15171a },
-  { id: 'bear', name: 'الدب', img: 'c2.jpg', tint: 0xc09a68, acc: 'bear', accColor: 0xa9793f },
-  { id: 'leather', name: 'الطرحة', img: 'c3.jpg', tint: 0xa89478, acc: 'scarf', accColor: 0xcfc7b4 },
-  { id: 'ahlyred', name: 'أهلاوي أحمر', img: 'c4.jpg', tint: 0xd05a52, acc: 'drum', accColor: 0xb63b32 },
+  { id: 'boxer', name: 'الملاكم', img: 'c1.jpg', tint: 0xd2d7de, acc: 'gloves', accColor: 0x15171a },
+  { id: 'bear', name: 'الدب', img: 'c2.jpg', tint: 0xe0bb8a, acc: 'bear', accColor: 0xa9793f },
+  { id: 'leather', name: 'الطرحة', img: 'c3.jpg', tint: 0xcbb497, acc: 'scarf', accColor: 0xcfc7b4 },
+  { id: 'ahlyred', name: 'أهلاوي أحمر', img: 'c4.jpg', tint: 0xf0746a, acc: 'drum', accColor: 0xb63b32 },
   { id: 'ahlywhite', name: 'أهلاوي أبيض', img: 'c5.jpg', tint: 0xf2efe8, acc: 'headband', accColor: 0xd23a3a }
 ];
 let chosenChar = CHARS[0];
@@ -477,6 +477,7 @@ function makeActor(opts) {
   scene.add(a.mesh);
   a.gunMesh = ASSETS.weapon(a.weapon || 'pistol');
   a.gunMesh.visible = !!a.weapon;
+  a.gunMesh.scale.setScalar(1.45);
   if (a.mesh.userData.weaponMount) a.mesh.userData.weaponMount.add(a.gunMesh);
   else a.mesh.add(a.gunMesh);
 
@@ -870,6 +871,7 @@ function giveWeapon(a, kind) {
   if (a.gunMesh) { a.mesh.userData.weaponMount.remove(a.gunMesh); }
   a.gunMesh = ASSETS.weapon(kind);
   a.gunMesh.visible = true;
+  a.gunMesh.scale.setScalar(1.45);
   const mount = a.mesh.userData && a.mesh.userData.weaponMount;
   if (mount) mount.add(a.gunMesh); else a.mesh.add(a.gunMesh);
   if (a === G.player) { updateWeaponHUD(); Sound.pickup(); announce(w.name, 'سلاح جديد'); }
@@ -1291,7 +1293,7 @@ function updateBot(b, dt) {
 function updateCamera(dt) {
   const p = G.player;
   const aiming = input.aiming && p.alive;
-  const targetDist = aiming ? 2.5 : 5.6;
+  const targetDist = aiming ? 2.4 : 4.7;
   camDist = lerp(camDist, targetDist, Math.min(1, dt * 9));
 
   const tx = p.pos.x, ty = p.pos.y + 1.5, tz = p.pos.z;
