@@ -96,16 +96,16 @@ function initThree() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x93b3c8).convertSRGBToLinear();
-  scene.fog = new THREE.Fog(new THREE.Color(0x9db4c0).convertSRGBToLinear(), 65, 205);
+  scene.background = new THREE.Color(0xa8b0ac).convertSRGBToLinear();
+  scene.fog = new THREE.Fog(new THREE.Color(0xc0b49a).convertSRGBToLinear(), 45, 175);
 
   camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 900);
   camera.position.set(0, 6, 12);
 
-  hemi = new THREE.HemisphereLight(0xcfe2ff, 0x44502d, 0.55);
+  hemi = new THREE.HemisphereLight(0xbcd4e6, 0x5b5236, 0.5);
   scene.add(hemi);
-  sun = new THREE.DirectionalLight(0xffe9c2, 1.25);
-  sun.position.set(60, 90, 40);
+  sun = new THREE.DirectionalLight(0xffd9a4, 1.45);
+  sun.position.set(70, 62, 46);
   sun.target.position.set(0, 0, 0);
   scene.add(sun.target);
   if (!isTouch) {
@@ -124,7 +124,7 @@ function initThree() {
   const skyGeo = new THREE.SphereGeometry(520, 24, 16);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { top: { value: new THREE.Color(0x2a5a86).convertSRGBToLinear() }, bottom: { value: new THREE.Color(0xb9cfd8).convertSRGBToLinear() } },
+    uniforms: { top: { value: new THREE.Color(0x3f6f9c).convertSRGBToLinear() }, bottom: { value: new THREE.Color(0xc9c3ae).convertSRGBToLinear() } },
     vertexShader: 'varying float h; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); h = normalize(wp.xyz).y; gl_Position = projectionMatrix * viewMatrix * wp; }',
     fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){ float t = clamp(h*1.25+0.15,0.0,1.0); gl_FragColor = vec4(mix(bottom, top, t),1.0); }'
   });
@@ -154,15 +154,15 @@ function checkOrientation() {
 function makeGroundTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#5b6b41'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#6b6446'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 5200; i++) {
     const x = Math.random() * 256, y = Math.random() * 256;
     const t = Math.random();
-    g.fillStyle = t > 0.72 ? 'rgba(104,118,72,.42)' : t > 0.4 ? 'rgba(64,76,46,.42)' : 'rgba(44,54,34,.40)';
+    g.fillStyle = t > 0.72 ? 'rgba(138,126,86,.45)' : t > 0.4 ? 'rgba(96,96,62,.42)' : 'rgba(70,72,46,.40)';
     g.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 3);
   }
   for (let i = 0; i < 60; i++) {
-    g.fillStyle = 'rgba(126,132,96,.07)';
+    g.fillStyle = 'rgba(160,150,110,.08)';
     g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 18, 0, TAU); g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
@@ -261,6 +261,31 @@ function buildWorld() {
     else { o.rotation.y = rnd(0, TAU); scene.add(o); addCollider(o, 1.1, 1.1, 1.1, x, z); }
   }
 
+  // عربيات محطمة على الطرق
+  for (let i = 0; i < 16; i++) {
+    const onX = Math.random() < 0.5;
+    const lane = [-62, 0, 62][(Math.random() * 3) | 0];
+    const along = rnd(-CFG.mapSize / 2 + 10, CFG.mapSize / 2 - 10);
+    const x = onX ? lane + rnd(-3.2, 3.2) : along;
+    const z = onX ? along : lane + rnd(-3.2, 3.2);
+    if (blocked(x, z, 2.6)) continue;
+    const car = ASSETS.prop('car');
+    car.position.set(x, 0, z);
+    scene.add(car);
+    addCollider(car, 2.1, 1.5, 4.2, x, z);
+  }
+  // حواجز خرسانية
+  for (let i = 0; i < 22; i++) {
+    const x = rnd(-half + 8, half - 8), z = rnd(-half + 8, half - 8);
+    if (blocked(x, z, 2)) continue;
+    const b = ASSETS.prop('barrier');
+    b.position.set(x, 0, z);
+    b.rotation.y = Math.random() < 0.5 ? 0 : Math.PI / 2;
+    scene.add(b);
+    const rw = b.rotation.y ? 0.75 : 2.0, rd = b.rotation.y ? 2.0 : 0.75;
+    addCollider(b, rw, 1.05, rd, x, z);
+  }
+
   // أشجار وصخور
   for (let i = 0; i < 86; i++) {
     const x = rnd(-half - 6, half + 6), z = rnd(-half - 6, half + 6);
@@ -282,6 +307,21 @@ function buildWorld() {
     scene.add(r);
     addCollider(r, 1.4 * s, 1.1 * s, 1.4 * s, x, z);
   }
+
+  // غبار خفيف في الجو
+  const dustGeo = new THREE.BufferGeometry();
+  const dustCount = 420;
+  const dpos = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i++) {
+    dpos[i * 3] = rnd(-half, half);
+    dpos[i * 3 + 1] = rnd(0.4, 14);
+    dpos[i * 3 + 2] = rnd(-half, half);
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+  const dustMat = new THREE.PointsMaterial({ color: 0xd9c8a4, size: 0.22, transparent: true, opacity: 0.2, depthWrite: false });
+  dustMat.color.convertSRGBToLinear();
+  G.dust = new THREE.Points(dustGeo, dustMat);
+  scene.add(G.dust);
 
   // منطقة الزون
   G.zone = {
